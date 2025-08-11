@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotoBooth</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+    #countdown {
+        font-size: 40px;
+        font-weight: bold;
+        display: none;
+        text-align: center;
+        margin: 10px 0;
+    }
+    #previewPhotos img {
+        width: 120px;
+        margin: 5px;
+        border: 2px solid #000;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- Màn hình start -->
+<div id="start-container" class="vertical-center">
+    <div id="title-start">
+        <h1>PhotoBooth</h1>
+    </div>
+    <button id="start" onclick="start()">Start</button>
+</div>
+
+<!-- Màn hình chính -->
+<div class="photobooth-container" id="photobooth-container" style="display: none;">
+    <div class="title-container">
+        <h1>PhotoBooth</h1>
+    </div>
+
+    <div class="camera-container">
+        <div class="filter-buttons">
+            <button id="filter-normal">Normal</button>
+            <button id="filter-brighten">Brighten</button>
+            <button id="filter-pink">Pink</button>
+            <button id="filter-sepia">Sepia</button>
+            <button id="filter-blackwhite">Black & White</button>
+            <button id="flipButton">
+                <span class="icon ic-exchange" title="Lat"><i class="fas fa-sync-alt"></i></span>
+            </button>
+        </div>
+
+        <div class="video-area">
+            <video id="video" autoplay playsinline></video>
+            <div id="countdown"></div>
+            <button id="capture-btn">Chụp Ảnh</button>
+            <canvas id="canvas" style="display:none;"></canvas>
+        </div>
+    </div>
+
+    <h2>Ảnh đã chụp</h2>
+    <div id="previewPhotos"></div>
+</div>
+
+<script>
+let photos = [];
+let photoCount = 0;
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const countdownEl = document.getElementById('countdown');
+const previewPhotos = document.getElementById('previewPhotos');
+const captureBtn = document.getElementById('capture-btn');
+
+// Start → hiển thị camera
+function start() {
+    document.getElementById('start-container').style.display = 'none';
+    document.getElementById('photobooth-container').style.display = 'block';
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+            video.srcObject = stream;
+        })
+        .catch(err => {
+            alert('Không thể mở camera: ' + err);
+        });
+}
+
+// Chụp ảnh khi bấm nút
+captureBtn.addEventListener('click', () => {
+    if(photoCount >= 3){
+        alert("Bạn đã chụp đủ 3 ảnh!");
+        return;
+    }
+    let count = 3;
+    countdownEl.style.display = 'block';
+    countdownEl.textContent = count;
+
+    const countdownInterval = setInterval(() => {
+        count--;
+        if(count > 0){
+            countdownEl.textContent = count;
+        } else {
+            clearInterval(countdownInterval);
+            countdownEl.style.display = 'none';
+            takePhoto();
+        }
+    }, 1000);
+});
+
+function takePhoto(){
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const dataURL = canvas.toDataURL('image/png');
+    photos.push(dataURL);
+    photoCount++;
+
+    // Hiện ảnh vừa chụp
+    const img = document.createElement('img');
+    img.src = dataURL;
+    previewPhotos.appendChild(img);
+
+    if(photoCount === 3){
+        localStorage.setItem('photobooth_photos', JSON.stringify(photos));
+        setTimeout(() => {
+            window.location.href = 'photo.html';
+        }, 1000);
+    }
+}
+</script>
+
+</body>
+</html>
